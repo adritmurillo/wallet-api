@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaPay — Billetera Digital & Pagos P2P</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card-hover: #334155;
+            --accent: #10b981;
+            --accent-dark: #059669;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 24px 16px; }
+        .top-bar { width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; background: #1e293b99; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); font-size: 13px; }
+        .top-bar select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+        .app-shell { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); position: relative; overflow: hidden; }
+        .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .brand-logo { font-weight: 800; font-size: 20px; letter-spacing: -0.5px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+        .badge { font-size: 11px; background: rgba(16,185,129,0.15); color: var(--accent); padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+        h2 { font-size: 18px; margin-bottom: 6px; }
+        p.sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+        .btn { width: 100%; padding: 13px; border-radius: 12px; border: none; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s; }
+        .btn-primary { background: var(--accent); color: #06281e; }
+        .btn-primary:hover { background: var(--accent-dark); color: #fff; }
+        .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); margin-top: 10px; }
+        .btn-outline:hover { background: var(--card-hover); }
+        .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
+        .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); }
+        .pin-dot.filled { background: var(--accent); }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+        .key { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 15px; border-radius: 14px; font-size: 18px; font-weight: 700; cursor: pointer; }
+        .key:hover { background: var(--card-hover); }
+        .balance-box { background: linear-gradient(135deg, #064e3b, #0f172a); border: 1px solid var(--accent); border-radius: 18px; padding: 20px; margin-bottom: 20px; }
+        .balance-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #a7f3d0; margin-bottom: 8px; }
+        .balance-amount { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+        .toggle-btn { background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+        .section-title { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; margin: 18px 0 10px; }
+        .link-btn { background: none; border: none; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+        .tx-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto; }
+        .tx-item { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; }
+        .tx-item:hover { border-color: var(--accent); }
+        .tx-title { font-size: 14px; font-weight: 600; }
+        .tx-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+        .tx-amount.out { color: var(--danger); font-weight: 700; }
+        .tx-amount.in { color: var(--accent); font-weight: 700; }
+        .field { margin-bottom: 12px; }
+        .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+        .field input, .field select { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
+        .alert { padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 14px; display: none; }
+        .alert-error { background: rgba(239,68,68,0.15); border: 1px solid var(--danger); color: #fca5a5; display: block; }
+        .alert-sms { background: rgba(16,185,129,0.18); border: 1px solid var(--accent); color: #a7f3d0; display: block; }
+        .contact-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+        .chip { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+        .chip:hover { border-color: var(--accent); }
+        .masked-preview { background: rgba(16,185,129,0.1); border: 1px dashed var(--accent); padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; display: none; }
+        .receipt-box { background: var(--bg); border: 1px solid var(--accent); border-radius: 16px; padding: 18px; margin: 12px 0; }
+        .receipt-row { display: flex; justify-content: space-between; font-size: 13px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+        .receipt-row:last-child { border-bottom: none; }
+        .sec-boxes { display: flex; gap: 6px; }
+        .sec-digit { background: var(--card); border: 1px solid var(--accent); padding: 3px 8px; border-radius: 6px; font-weight: 800; color: var(--accent); }
+        .view { display: none; }
+        .view.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <span>📱 Chip enlazado al equipo:</span>
+        <select id="devicePhoneSelect" onchange="onDeviceSwitch()"></select>
+    </div>
+
+    <div class="app-shell">
+        <div class="brand">
+            <div class="brand-logo">⚡ NovaPay</div>
+            <span class="badge">P2P Engine</span>
+        </div>
+
+        <div id="alertBox" class="alert"></div>
+
+        <!-- VISTA 1: LOGIN SOLO CON PIN DE 6 DÍGITOS -->
+        <div id="viewLogin" class="view active">
+            <h2 id="loginGreeting">Ingresa tu PIN de 6 dígitos</h2>
+            <p class="sub" id="loginPhoneLabel">Dispositivo vinculado</p>
+
+            <div class="pin-dots" id="pinDots">
+                <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+                <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+            </div>
+
+            <div class="keypad">
+                <button class="key" onclick="pressPin('1')">1</button>
+                <button class="key" onclick="pressPin('2')">2</button>
+                <button class="key" onclick="pressPin('3')">3</button>
+                <button class="key" onclick="pressPin('4')">4</button>
+                <button class="key" onclick="pressPin('5')">5</button>
+                <button class="key" onclick="pressPin('6')">6</button>
+                <button class="key" onclick="pressPin('7')">7</button>
+                <button class="key" onclick="pressPin('8')">8</button>
+                <button class="key" onclick="pressPin('9')">9</button>
+                <button class="key" onclick="clearPin()">C</button>
+                <button class="key" onclick="pressPin('0')">0</button>
+                <button class="key" onclick="backPin()">⌫</button>
+            </div>
+            <p class="sub" style="text-align:center; margin-top:14px;">PIN de cuentas demo: <b>123456</b></p>
+            <button class="btn btn-outline" onclick="showView('viewRegister')">Crear cuenta nueva</button>
+        </div>
+
+        <!-- VISTA 2: REGISTRO CON OTP EN REDIS -->
+        <div id="viewRegister" class="view">
+            <h2>Crear cuenta NovaPay</h2>
+            <p class="sub">Validación por SMS OTP en Redis (TTL 3 min)</p>
+
+            <div class="field">
+                <label>1. Número de celular</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="regPhone" placeholder="Ej. 944555666" maxlength="9">
+                    <button class="btn btn-primary" style="width:auto; padding:0 14px;" onclick="requestOtp()">Enviar SMS</button>
+                </div>
+            </div>
+            <div class="field">
+                <label>2. Código SMS recibido (6 dígitos)</label>
+                <input type="text" id="regOtp" placeholder="Código de 6 dígitos" maxlength="6">
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap:8px;">
+                <div class="field">
+                    <label>Tipo Doc.</label>
+                    <select id="regDocType"><option>DNI</option><option>CE</option><option>PASAPORTE</option></select>
+                </div>
+                <div class="field">
+                    <label>N° Documento</label>
+                    <input type="text" id="regDocNum" placeholder="72839102">
+                </div>
+            </div>
+            <div class="field">
+                <label>Nombre completo</label>
+                <input type="text" id="regName" placeholder="Ej. Diego Rojas">
+            </div>
+            <div class="field">
+                <label>Correo electrónico</label>
+                <input type="email" id="regEmail" placeholder="diego@correo.com">
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                <div class="field">
+                    <label>Crea tu PIN (6 dígitos)</label>
+                    <input type="password" id="regPin" maxlength="6" placeholder="******">
+                </div>
+                <div class="field">
+                    <label>Confirma tu PIN</label>
+                    <input type="password" id="regPinConfirm" maxlength="6" placeholder="******">
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                <div class="field">
+                    <label>Modalidad de Cuenta</label>
+                    <select id="regAccType">
+                        <option value="BCP">Cuenta BCP</option>
+                        <option value="OTROS_BANCOS">Otros Bancos / Cajas</option>
+                        <option value="CUENTA_DNI">Solo con DNI</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Región</label>
+                    <select id="regRegion"><option>Lima</option><option>Arequipa</option><option>Cusco</option><option>La Libertad</option><option>Piura</option></select>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="submitRegistration()">Completar Registro</button>
+            <button class="btn btn-outline" onclick="showView('viewLogin')">Volver al inicio de sesión</button>
+        </div>
+
+        <!-- VISTA 3: DASHBOARD PRINCIPAL -->
+        <div id="viewHome" class="view">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div>
+                    <h2 id="homeOwnerName">Hola</h2>
+                    <p class="sub" id="homePhone" style="margin-bottom:0;"></p>
+                </div>
+                <button class="toggle-btn" onclick="logout()">Salir</button>
+            </div>
+
+            <div class="balance-box">
+                <div class="balance-header">
+                    <span>Saldo disponible</span>
+                    <button class="toggle-btn" onclick="toggleBalance()" id="btnToggleBalance">Mostrar saldo</button>
+                </div>
+                <div class="balance-amount" id="homeBalance">S/ ••••••</div>
+            </div>
+
+            <button class="btn btn-primary" onclick="openTransferView()">💸 Transferir dinero</button>
+
+            <div class="section-title">
+                <span>Movimientos</span>
+                <button class="link-btn" id="btnToggleAllTx" onclick="toggleAllMovements()">Ver todos</button>
+            </div>
+            <div id="txList" class="tx-list"></div>
+        </div>
+
+        <!-- VISTA 4: ENVIAR TRANSFERENCIA -->
+        <div id="viewTransfer" class="view">
+            <h2>Nueva Transferencia</h2>
+            <p class="sub">Límite diario de seguridad en Redis: <b>S/ 500.00</b></p>
+
+            <label style="font-size:12px; color:var(--muted); display:block; margin-bottom:6px;">Contactos frecuentes:</label>
+            <div id="contactChips" class="contact-chips"></div>
+
+            <div class="field">
+                <label>Celular destino (agenda o número nuevo)</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="txReceiverPhone" placeholder="Ej. 911222333" oninput="lookupNumber()">
+                </div>
+            </div>
+
+            <div id="maskedPreview" class="masked-preview"></div>
+
+            <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:8px;">
+                <div class="field">
+                    <label>Monto en Soles (máx. 2 decimales)</label>
+                    <input type="number" id="txAmount" step="0.01" min="1" placeholder="Ej. 25.50">
+                </div>
+                <div class="field">
+                    <label>Plataforma Destino</label>
+                    <select id="txPlatform">
+                        <option value="YAPE">NovaPay / Yape</option>
+                        <option value="PLIN">Plin</option>
+                        <option value="INTERBANK">Interbank</option>
+                        <option value="BBVA">BBVA</option>
+                        <option value="BCP">BCP</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Mensaje opcional</label>
+                <input type="text" id="txDesc" placeholder="Ej. Almuerzo">
+            </div>
+
+            <button class="btn btn-primary" onclick="executeTransfer()">Confirmar Envío</button>
+            <button class="btn btn-outline" onclick="showView('viewHome')">Cancelar</button>
+        </div>
+
+        <!-- VISTA 5: COMPROBANTE / BOLETA DIGITAL -->
+        <div id="viewReceipt" class="view">
+            <div style="text-align:center; margin-bottom:10px;">
+                <div style="font-size:13px; color:var(--accent); font-weight:700;">¡TRANSFERENCIA EXITOSA!</div>
+                <div style="font-size:32px; font-weight:800; margin:6px 0;" id="rcpAmount">S/ 0.00</div>
+                <div style="font-size:15px; font-weight:600;" id="rcpCounterparty"></div>
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="rcpDate"></div>
+            </div>
+
+            <div class="receipt-box">
+                <div class="receipt-row">
+                    <span style="color:var(--muted);">Celular destino</span>
+                    <strong id="rcpMaskedPhone">*** *** 000</strong>
+                </div>
+                <div class="receipt-row">
+                    <span style="color:var(--muted);">Destino</span>
+                    <strong id="rcpPlatform">YAPE</strong>
+                </div>
+                <div class="receipt-row">
+                    <span style="color:var(--muted);">N° de Operación</span>
+                    <strong id="rcpOpNumber">00000000</strong>
+                </div>
+                <div class="receipt-row">
+                    <span style="color:var(--muted);">Código de Seguridad</span>
+                    <div class="sec-boxes" id="rcpSecCode"></div>
+                </div>
+                <div class="receipt-row">
+                    <span style="color:var(--muted);">Mensaje</span>
+                    <strong id="rcpDesc">-</strong>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="btnRepeatTransfer">Volver a transferir a este número</button>
+            <button class="btn btn-outline" onclick="shareReceipt()">📤 Compartir comprobante</button>
+            <button class="btn btn-outline" onclick="showView('viewHome')">Volver al inicio</button>
+        </div>
+    </div>
+
+    <script>
+        let allWallets = [];
+        let walletsById = {};
+        let currentWallet = null;
+        let currentPin = "";
+        let showBalanceFlag = false;
+        let showAllMovementsFlag = false;
+        let cachedMovements = [];
+
+        async function initApp() {
+            await loadWallets();
+        }
+
+        async function loadWallets() {
+            const res = await fetch('/api/wallets');
+            allWallets = await res.json();
+            walletsById = {};
+            const sel = document.getElementById('devicePhoneSelect');
+            const prev = sel.value;
+            sel.innerHTML = '';
+            allWallets.forEach(w => {
+                walletsById[w.id] = w;
+                const opt = document.createElement('option');
+                opt.value = w.phoneNumber;
+                opt.textContent = `${w.ownerName} (${w.phoneNumber})`;
+                sel.appendChild(opt);
+            });
+            if (prev && allWallets.some(w => w.phoneNumber === prev)) {
+                sel.value = prev;
+            }
+            updateLoginHeader();
+        }
+
+        function onDeviceSwitch() {
+            clearPin();
+            hideAlert();
+            if (currentWallet) {
+                logout();
+            }
+            updateLoginHeader();
+        }
+
+        function updateLoginHeader() {
+            const phone = document.getElementById('devicePhoneSelect').value;
+            const w = allWallets.find(x => x.phoneNumber === phone);
+            if (w) {
+                document.getElementById('loginGreeting').textContent = `Hola, ${w.ownerName.split(' ')[0]}`;
+                document.getElementById('loginPhoneLabel').textContent = `Ingresa tu PIN para el número ${w.phoneNumber}`;
+            }
+        }
+
+        function pressPin(digit) {
+            if (currentPin.length >= 6) return;
+            currentPin += digit;
+            renderPinDots();
+            if (currentPin.length === 6) {
+                performLogin();
+            }
+        }
+
+        function backPin() {
+            currentPin = currentPin.slice(0, -1);
+            renderPinDots();
+        }
+
+        function clearPin() {
+            currentPin = "";
+            renderPinDots();
+        }
+
+        function renderPinDots() {
+            const dots = document.querySelectorAll('#pinDots .pin-dot');
+            dots.forEach((d, idx) => d.classList.toggle('filled', idx < currentPin.length));
+        }
+
+        async function performLogin() {
+            hideAlert();
+            const phone = document.getElementById('devicePhoneSelect').value;
+            const res = await fetch('/api/wallets/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phoneNumber: phone, pinCode: currentPin })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                clearPin();
+                showAlert(data.message || 'PIN incorrecto', true);
+                return;
+            }
+            currentWallet = data;
+            showBalanceFlag = false;
+            showAllMovementsFlag = false;
+            clearPin();
+            await refreshDashboard();
+            showView('viewHome');
+        }
+
+        async function refreshDashboard() {
+            await loadWallets();
+            currentWallet = allWallets.find(w => w.phoneNumber === currentWallet.phoneNumber);
+            document.getElementById('homeOwnerName').textContent = `Hola, ${currentWallet.ownerName}`;
+            document.getElementById('homePhone').textContent = `Cuenta: ${currentWallet.phoneNumber}`;
+            renderBalance();
+
+            const txRes = await fetch(`/api/wallets/${currentWallet.phoneNumber}/transfers`);
+            cachedMovements = await txRes.json();
+            renderMovements();
+        }
+
+        function toggleBalance() {
+            showBalanceFlag = !showBalanceFlag;
+            renderBalance();
+        }
+
+        function renderBalance() {
+            const el = document.getElementById('homeBalance');
+            const btn = document.getElementById('btnToggleBalance');
+            if (showBalanceFlag) {
+                el.textContent = `S/ ${Number(currentWallet.balance).toFixed(2)}`;
+                btn.textContent = 'Ocultar saldo';
+            } else {
+                el.textContent = 'S/ ••••••';
+                btn.textContent = 'Mostrar saldo';
+            }
+        }
+
+        function toggleAllMovements() {
+            showAllMovementsFlag = !showAllMovementsFlag;
+            renderMovements();
+        }
+
+        function renderMovements() {
+            const list = document.getElementById('txList');
+            const btn = document.getElementById('btnToggleAllTx');
+            list.innerHTML = '';
+
+            if (cachedMovements.length === 0) {
+                list.innerHTML = '<p class="sub" style="text-align:center; padding:16px;">Aún no tienes movimientos registrados.</p>';
+                btn.style.display = 'none';
+                return;
+            }
+
+            btn.style.display = cachedMovements.length > 7 ? 'inline' : 'none';
+            btn.textContent = showAllMovementsFlag ? 'Ver solo 7' : `Ver todos (${cachedMovements.length})`;
+
+            const visible = showAllMovementsFlag ? cachedMovements : cachedMovements.slice(0, 7);
+
+            visible.forEach(tx => {
+                const isSender = tx.senderWalletId === currentWallet.id;
+                const otherWallet = walletsById[isSender ? tx.receiverWalletId : tx.senderWalletId];
+                const otherName = otherWallet ? otherWallet.ownerName : 'Usuario';
+                const platformPrefix = (tx.destinationPlatform && tx.destinationPlatform !== 'YAPE')
+                    ? `${tx.destinationPlatform} • ` : '';
+                const dateStr = new Date(tx.createdAt).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+
+                const div = document.createElement('div');
+                div.className = 'tx-item';
+                div.onclick = () => openReceipt(tx);
+                div.innerHTML = `
+                    <div>
+                        <div class="tx-title">${platformPrefix}${otherName}</div>
+                        <div class="tx-meta">${dateStr} ${tx.description ? '• ' + tx.description : ''}</div>
+                    </div>
+                    <div class="tx-amount ${isSender ? 'out' : 'in'}">
+                        ${isSender ? '- ' : '+ '}S/ ${Number(tx.amount).toFixed(2)}
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function openTransferView(prefillPhone = '') {
+            hideAlert();
+            const chips = document.getElementById('contactChips');
+            chips.innerHTML = '';
+            allWallets.filter(w => w.phoneNumber !== currentWallet.phoneNumber).forEach(w => {
+                const c = document.createElement('div');
+                c.className = 'chip';
+                c.textContent = `👤 ${w.ownerName} (${w.phoneNumber})`;
+                c.onclick = () => {
+                    document.getElementById('txReceiverPhone').value = w.phoneNumber;
+                    lookupNumber();
+                };
+                chips.appendChild(c);
+            });
+            document.getElementById('txReceiverPhone').value = prefillPhone;
+            document.getElementById('txAmount').value = '';
+            document.getElementById('txDesc').value = '';
+            document.getElementById('maskedPreview').style.display = 'none';
+            showView('viewTransfer');
+            if (prefillPhone) lookupNumber();
+        }
+
+        async function lookupNumber() {
+            const phone = document.getElementById('txReceiverPhone').value.trim();
+            const preview = document.getElementById('maskedPreview');
+            if (phone.length < 6) {
+                preview.style.display = 'none';
+                return;
+            }
+            const res = await fetch(`/api/wallets/lookup/${phone}`);
+            if (!res.ok) {
+                preview.style.display = 'block';
+                preview.innerHTML = '⚠️ Número no encontrado en el directorio';
+                return;
+            }
+            const data = await res.json();
+            preview.style.display = 'block';
+            preview.innerHTML = `🔒 Destinatario verificado: <b>${data.maskedOwnerName}</b> (${data.maskedPhoneNumber})`;
+        }
+
+        async function executeTransfer() {
+            hideAlert();
+            const receiverPhone = document.getElementById('txReceiverPhone').value.trim();
+            const amount = document.getElementById('txAmount').value;
+            const desc = document.getElementById('txDesc').value;
+            const platform = document.getElementById('txPlatform').value;
+
+            if (!receiverPhone || !amount) {
+                showAlert('Completa el celular destino y el monto', true);
+                return;
+            }
+
+            const idempotencyKey = 'tx-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+
+            const res = await fetch('/api/wallets/transfers', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Idempotency-Key': idempotencyKey
+                },
+                body: JSON.stringify({
+                    senderPhoneNumber: currentWallet.phoneNumber,
+                    receiverPhoneNumber: receiverPhone,
+                    amount: Number(amount),
+                    description: desc,
+                    destinationPlatform: platform
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                showAlert(data.message || 'No se pudo completar la transferencia', true);
+                return;
+            }
+
+            await refreshDashboard();
+            openReceipt(data);
+        }
+
+        function openReceipt(tx) {
+            const receiverWallet = walletsById[tx.receiverWalletId];
+            const senderWallet = walletsById[tx.senderWalletId];
+            const receiverPhone = receiverWallet ? receiverWallet.phoneNumber : '000';
+            const maskedPhone = '*** *** ' + receiverPhone.slice(-3);
+
+            document.getElementById('rcpAmount').textContent = `S/ ${Number(tx.amount).toFixed(2)}`;
+            document.getElementById('rcpCounterparty').textContent = receiverWallet ? receiverWallet.ownerName : 'Destinatario';
+            document.getElementById('rcpDate').textContent = new Date(tx.createdAt).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
+            document.getElementById('rcpMaskedPhone').textContent = maskedPhone;
+            document.getElementById('rcpPlatform').textContent = tx.destinationPlatform;
+            document.getElementById('rcpOpNumber').textContent = tx.operationNumber;
+            document.getElementById('rcpDesc').textContent = tx.description || 'Sin mensaje';
+
+            const secContainer = document.getElementById('rcpSecCode');
+            secContainer.innerHTML = '';
+            (tx.securityCode || '000').split('').forEach(d => {
+                const span = document.createElement('span');
+                span.className = 'sec-digit';
+                span.textContent = d;
+                secContainer.appendChild(span);
+            });
+
+            const targetPhone = (tx.senderWalletId === currentWallet.id && receiverWallet)
+                ? receiverWallet.phoneNumber
+                : (senderWallet ? senderWallet.phoneNumber : '');
+
+            document.getElementById('btnRepeatTransfer').onclick = () => openTransferView(targetPhone);
+            showView('viewReceipt');
+        }
+
+        function shareReceipt() {
+            const amount = document.getElementById('rcpAmount').textContent;
+            const name = document.getElementById('rcpCounterparty').textContent;
+            const op = document.getElementById('rcpOpNumber').textContent;
+            showAlert(`Comprobante copiado para compartir: ${amount} a ${name} (Op. ${op})`, false);
+        }
+
+        async function requestOtp() {
+            hideAlert();
+            const phone = document.getElementById('regPhone').value.trim();
+            const res = await fetch('/api/wallets/otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phoneNumber: phone })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showAlert(data.message || 'Error solicitando SMS', true);
+                return;
+            }
+            document.getElementById('regOtp').value = data.otpCode;
+            showAlert(`📩 SMS simulado (guardado en Redis por 3 min): Tu código es ${data.otpCode}`, false);
+        }
+
+        async function submitRegistration() {
+            hideAlert();
+            const payload = {
+                phoneNumber: document.getElementById('regPhone').value,
+                otpCode: document.getElementById('regOtp').value,
+                documentType: document.getElementById('regDocType').value,
+                documentNumber: document.getElementById('regDocNum').value,
+                ownerName: document.getElementById('regName').value,
+                email: document.getElementById('regEmail').value,
+                pinCode: document.getElementById('regPin').value,
+                confirmPinCode: document.getElementById('regPinConfirm').value,
+                accountType: document.getElementById('regAccType').value,
+                region: document.getElementById('regRegion').value
+            };
+
+            const res = await fetch('/api/wallets/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showAlert(data.message || 'No se pudo registrar la cuenta', true);
+                return;
+            }
+            await loadWallets();
+            document.getElementById('devicePhoneSelect').value = data.phoneNumber;
+            updateLoginHeader();
+            showAlert(`🎉 Cuenta creada con éxito para ${data.ownerName} (Bono S/ 100.00). Ingresa con tu nuevo PIN.`, false);
+            showView('viewLogin');
+        }
+
+        function logout() {
+            currentWallet = null;
+            clearPin();
+            showView('viewLogin');
+        }
+
+        function showView(id) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function showAlert(msg, isError) {
+            const box = document.getElementById('alertBox');
+            box.className = 'alert ' + (isError ? 'alert-error' : 'alert-sms');
+            box.textContent = msg;
+        }
+
+        function hideAlert() {
+            const box = document.getElementById('alertBox');
+            box.className = 'alert';
+            box.textContent = '';
+        }
+
+        initApp();
+    </script>
+</body>
+</html>

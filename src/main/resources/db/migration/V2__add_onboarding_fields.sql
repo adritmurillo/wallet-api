@@ -1,0 +1,7 @@
+ALTER TABLE wallets
+    ADD COLUMN document_type VARCHAR(20) NOT NULL DEFAULT 'DNI',
+        ADD COLUMN document_number VARCHAR(20) NOT NULL DEFAULT '70000000',
+        ADD COLUMN email VARCHAR(120) NOT NULL DEFAULT 'usuario@yape.pe',
+        ADD COLUMN pin_code VARCHAR(6) NOT NULL DEFAULT '123456',
+        ADD COLUMN account_type VARCHAR(30) NOT NULL DEFAULT 'BCP',
+        ADD COLUMN region VARCHAR(60) NOT NULL DEFAULT 'Lima';
