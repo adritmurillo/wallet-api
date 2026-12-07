@@ -2,6 +2,7 @@ package com.wallet.api.application.usecase;
 
 import com.wallet.api.application.port.in.SendMoneyCommand;
 import com.wallet.api.application.port.out.DailyLimitPort;
+import com.wallet.api.application.port.out.FraudCheckPort;
 import com.wallet.api.application.port.out.TransferRepositoryPort;
 import com.wallet.api.application.port.out.WalletRepositoryPort;
 import com.wallet.api.domain.model.DestinationPlatform;
@@ -81,7 +82,11 @@ class WalletServiceTest {
             dailyAccumulated = nextTotal;
         };
 
-        walletService = new WalletService(walletPort, transferPort, dailyLimitPort);
+        FraudCheckPort fraudCheckPort = (sender, receiver, amount, platform) -> {
+            // Aprobado por defecto en tests unitarios
+        };
+
+        walletService = new WalletService(walletPort, transferPort, dailyLimitPort, fraudCheckPort);
     }
 
     @Test

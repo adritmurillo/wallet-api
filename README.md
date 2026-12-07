@@ -4,6 +4,7 @@
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-316192?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white)
+![Python FastAPI](https://img.shields.io/badge/Python_FastAPI-Fraud_Engine-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 
 Plataforma transaccional de **Billetera Digital y Pagos P2P Interoperables** construida con **Java 21** y **Spring Boot 3.5** bajo **Arquitectura Hexagonal (Ports & Adapters)**. Implementa transferencia instantánea por número de celular, control de límite diario y validación SMS OTP en **Redis**, prevención de interbloqueos (*Deadlock-Free Lock Ordering*) en **PostgreSQL**, enmascaramiento de privacidad bancaria (*PII Data Masking*) e interfaz web interactiva.
 
@@ -23,6 +24,10 @@ Plataforma transaccional de **Billetera Digital y Pagos P2P Interoperables** con
    - En los comprobantes de operación, el teléfono se enmascara dejando visibles únicamente los últimos 3 dígitos (`"*** *** 333"`), acompañado de un **Código de Seguridad de 3 dígitos** y **Número de Operación de 8 dígitos**.
 5. **Idempotencia contra Doble Cobro (`Idempotency-Key`):**
    - Si el cliente reintenta la misma transferencia por latencia de red, `TransferRepositoryPort` retorna el comprobante original sin duplicar el débito.
+6. **Pago de Servicios Guiado (`@Transactional`) y Códigos QR Dinámicos:**
+   - Directorio categorizado por empresa y sub-servicio (ej. *Banco Ripley → Tarjeta Soles / Préstamo Soles*, *Luz del Sur*, *Movistar Fibra*), consulta de cuotas pendientes por DNI/suministro (`GET /api/wallets/bills/lookup`), débito atómico con comprobante unificado en movimientos, y generación/lectura de QR dinámicos (`GET /api/wallets/{phone}/qr`).
+7. **Microservicio Antifraude Políglota (Java $\rightarrow$ Python FastAPI) con Degradación Elegante:**
+   - Antes de mover fondos, `PythonFraudEngineAdapter` (`RestClient`) consulta al microservicio [`fraud-engine-py`](../fraud-engine-py) en Python/FastAPI para calcular un puntaje de riesgo (`0–100`). Si el servicio Python no está disponible, aplica *fallback* seguro registrando trazabilidad sin interrumpir la billetera.
 
 ---
 
@@ -40,12 +45,15 @@ flowchart LR
     end
 
     Service -->|"DailyLimitPort"| RedisLimit["RedisDailyLimitAdapter\n(Tope S/ 500 TTL 24h)"]
+    Service -->|"FraudCheckPort"| FraudAdapter["PythonFraudEngineAdapter\n(RestClient + Fallback)"]
+    FraudAdapter -->|"HTTP :8001"| PyFraud["fraud-engine-py\n(Python + FastAPI)"]
     Onboarding -->|"OTP TTL 3m"| Redis[(Redis 7)]
     RedisLimit --> Redis
 
     Service -->|"WalletRepositoryPort"| PgWallet["PostgresWalletRepositoryAdapter\n(Anti-Deadlock Ordering)"]
     Service -->|"TransferRepositoryPort"| PgTransfer["PostgresTransferRepositoryAdapter\n(Idempotencia)"]
-    PgWallet & PgTransfer & Onboarding --> PG[(PostgreSQL 16\nFlyway V1 & V2)]
+    Controller --> BillSvc["ServiceBillService\n(@Transactional + Lookup DNI)"]
+    PgWallet & PgTransfer & Onboarding & BillSvc --> PG[(PostgreSQL 16\nFlyway V1–V4)]
 ```
 
 ---

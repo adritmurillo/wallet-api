@@ -192,7 +192,11 @@
                 <div class="balance-amount" id="homeBalance">S/ ••••••</div>
             </div>
 
-            <button class="btn btn-primary" onclick="openTransferView()">💸 Transferir dinero</button>
+            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-bottom:4px;">
+                <button class="btn btn-primary" style="padding:11px 6px; font-size:13px;" onclick="openTransferView()">💸 Transferir</button>
+                <button class="btn btn-outline" style="margin-top:0; padding:11px 6px; font-size:13px;" onclick="openBillsView()">🧾 Servicios</button>
+                <button class="btn btn-outline" style="margin-top:0; padding:11px 6px; font-size:13px;" onclick="openQrView()">📷 Mi QR</button>
+            </div>
 
             <div class="section-title">
                 <span>Movimientos</span>
@@ -280,6 +284,102 @@
             <button class="btn btn-outline" onclick="shareReceipt()">📤 Compartir comprobante</button>
             <button class="btn btn-outline" onclick="showView('viewHome')">Volver al inicio</button>
         </div>
+
+        <!-- VISTA 6A: DIRECTORIO DE SERVICIOS (CATEGORÍAS HORIZONTALES + RECOMENDADOS) -->
+        <div id="viewBills" class="view">
+            <h2>🧾 Pagar Servicios</h2>
+            <p class="sub">Elige una categoría o busca la empresa</p>
+
+            <div class="field">
+                <input type="text" id="billCompanySearch" placeholder="🔍 Buscar: Banco Ripley, Luz del Sur, Movistar..." oninput="renderServiceDirectory()">
+            </div>
+
+            <div id="serviceCategories" class="contact-chips"></div>
+
+            <div class="section-title" style="margin-top:8px;">
+                <span>Empresas recomendadas</span>
+            </div>
+            <div id="serviceCompaniesList" class="tx-list" style="max-height:260px;"></div>
+
+            <button class="btn btn-outline" onclick="showView('viewHome')">Volver al inicio</button>
+        </div>
+
+        <!-- VISTA 6B: SUB-SERVICIOS DE LA EMPRESA -->
+        <div id="viewServiceOptions" class="view">
+            <h2 id="svcCompanyTitle">Empresa</h2>
+            <p class="sub">Selecciona el tipo de servicio que deseas pagar</p>
+            <div id="serviceOptionsList" class="tx-list"></div>
+            <button class="btn btn-outline" onclick="showView('viewBills')">Cambiar de empresa</button>
+        </div>
+
+        <!-- VISTA 6C: CONSULTA POR DNI / SUMINISTRO Y SELECCIÓN DE CUOTA -->
+        <div id="viewBillCheckout" class="view">
+            <h2 id="chkCompanyTitle">Empresa</h2>
+            <p class="sub" id="chkServiceSubtitle">Servicio</p>
+
+            <div class="field">
+                <label>Ingresa tu DNI o código de suministro (Demo: <b>70000000</b>)</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="chkDniInput" placeholder="Ej. 70000000">
+                    <button class="btn btn-primary" style="width:auto; padding:0 14px;" onclick="lookupPendingQuotas()">Buscar</button>
+                </div>
+            </div>
+
+            <div id="quotasContainer" style="margin:12px 0;"></div>
+
+            <div id="paymentSourceBox" style="display:none; background:rgba(16,185,129,0.1); border:1px solid var(--accent); border-radius:12px; padding:12px; font-size:13px; margin-bottom:12px;">
+                💳 <b>NovaPay Soles</b> — Usarás tu saldo (<span id="chkAvailableBalance">S/ 0.00</span>)
+            </div>
+
+            <button class="btn btn-primary" id="btnConfirmBillPay" disabled style="opacity:0.45; cursor:not-allowed;" onclick="confirmPaySelectedQuota()">Selecciona una cuota para pagar</button>
+            <button class="btn btn-outline" onclick="showView('viewServiceOptions')">Volver atrás</button>
+        </div>
+
+        <!-- VISTA 6D: COMPROBANTE DE PAGO DE SERVICIO -->
+        <div id="viewBillReceipt" class="view">
+            <div style="text-align:center; margin-bottom:10px;">
+                <div style="font-size:13px; color:var(--accent); font-weight:700;">¡PAGO DE SERVICIO EXITOSO!</div>
+                <div style="font-size:32px; font-weight:800; margin:6px 0;" id="brcpAmount">S/ 0.00</div>
+                <div style="font-size:15px; font-weight:600;" id="brcpCompany"></div>
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="brcpDate"></div>
+            </div>
+            <div class="receipt-box">
+                <div class="receipt-row"><span style="color:var(--muted);">Servicio</span><strong id="brcpService">-</strong></div>
+                <div class="receipt-row"><span style="color:var(--muted);">DNI / Suministro</span><strong id="brcpCode">-</strong></div>
+                <div class="receipt-row"><span style="color:var(--muted);">Medio de pago</span><strong>NovaPay Soles (Saldo)</strong></div>
+                <div class="receipt-row"><span style="color:var(--muted);">N° de Operación</span><strong id="brcpOp">-</strong></div>
+            </div>
+            <button class="btn btn-primary" onclick="showView('viewHome')">Volver al inicio</button>
+        </div>
+
+        <!-- VISTA 7: CÓDIGO QR DINÁMICO Y PAGAR CON QR -->
+        <div id="viewQr" class="view">
+            <h2>📷 Mi Código QR NovaPay</h2>
+            <p class="sub">Genera un QR de cobro (con monto opcional) o lee uno para pagar</p>
+
+            <div class="field">
+                <label>Monto opcional a cobrar (S/)</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="number" id="qrAmountInput" step="0.01" min="1" placeholder="Déjalo vacío para monto libre">
+                    <button class="btn btn-primary" style="width:auto; padding:0 14px;" onclick="loadMyQr()">Actualizar</button>
+                </div>
+            </div>
+
+            <div style="background:#fff; border-radius:16px; padding:16px; text-align:center; margin:12px 0;">
+                <img id="qrImage" src="" alt="Código QR NovaPay" style="width:180px; height:180px; border-radius:8px;">
+                <div id="qrPayloadText" style="color:#0f172a; font-size:11px; font-weight:700; margin-top:8px; word-break:break-all;"></div>
+            </div>
+
+            <div class="field" style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+                <label>Pagar con código QR (pega un código NOVAPAY|...)</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="scanQrInput" placeholder="NOVAPAY|911222333|Maria Lopez|25.00">
+                    <button class="btn btn-primary" style="width:auto; padding:0 14px;" onclick="payFromQr()">Leer</button>
+                </div>
+            </div>
+
+            <button class="btn btn-outline" onclick="showView('viewHome')">Volver al inicio</button>
+        </div>
     </div>
 
     <script>
@@ -290,6 +390,7 @@
         let showBalanceFlag = false;
         let showAllMovementsFlag = false;
         let cachedMovements = [];
+        let cachedBills = [];
 
         async function initApp() {
             await loadWallets();
@@ -386,8 +487,28 @@
             document.getElementById('homePhone').textContent = `Cuenta: ${currentWallet.phoneNumber}`;
             renderBalance();
 
-            const txRes = await fetch(`/api/wallets/${currentWallet.phoneNumber}/transfers`);
-            cachedMovements = await txRes.json();
+            const [txRes, billsRes] = await Promise.all([
+                fetch(`/api/wallets/${currentWallet.phoneNumber}/transfers`),
+                fetch(`/api/wallets/${currentWallet.phoneNumber}/bills`)
+            ]);
+            const transfers = await txRes.json();
+            cachedBills = await billsRes.json();
+
+            const transferItems = transfers.map(tx => ({
+                kind: 'TRANSFER',
+                date: new Date(tx.createdAt).getTime(),
+                data: tx
+            }));
+
+            const paidBillItems = cachedBills
+                .filter(b => b.paid && b.paidAt)
+                .map(b => ({
+                    kind: 'BILL',
+                    date: new Date(b.paidAt).getTime(),
+                    data: b
+                }));
+
+            cachedMovements = [...transferItems, ...paidBillItems].sort((a, b) => b.date - a.date);
             renderMovements();
         }
 
@@ -429,31 +550,46 @@
 
             const visible = showAllMovementsFlag ? cachedMovements : cachedMovements.slice(0, 7);
 
-            visible.forEach(tx => {
-                const isSender = tx.senderWalletId === currentWallet.id;
-                const otherWallet = walletsById[isSender ? tx.receiverWalletId : tx.senderWalletId];
-                const otherName = otherWallet ? otherWallet.ownerName : 'Usuario';
-                const platformPrefix = (tx.destinationPlatform && tx.destinationPlatform !== 'YAPE')
-                    ? `${tx.destinationPlatform} • ` : '';
-                const dateStr = new Date(tx.createdAt).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
-
+            visible.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'tx-item';
-                div.onclick = () => openReceipt(tx);
-                div.innerHTML = `
-                    <div>
-                        <div class="tx-title">${platformPrefix}${otherName}</div>
-                        <div class="tx-meta">${dateStr} ${tx.description ? '• ' + tx.description : ''}</div>
-                    </div>
-                    <div class="tx-amount ${isSender ? 'out' : 'in'}">
-                        ${isSender ? '- ' : '+ '}S/ ${Number(tx.amount).toFixed(2)}
-                    </div>
-                `;
+
+                if (item.kind === 'BILL') {
+                    const bill = item.data;
+                    const dateStr = new Date(bill.paidAt).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+                    div.style.cursor = 'default';
+                    div.innerHTML = `
+                        <div>
+                            <div class="tx-title">🧾 ${bill.companyName}</div>
+                            <div class="tx-meta">${dateStr} • Pago de servicio (${bill.supplyNumber})</div>
+                        </div>
+                        <div class="tx-amount out">- S/ ${Number(bill.amount).toFixed(2)}</div>
+                    `;
+                } else {
+                    const tx = item.data;
+                    const isSender = tx.senderWalletId === currentWallet.id;
+                    const otherWallet = walletsById[isSender ? tx.receiverWalletId : tx.senderWalletId];
+                    const otherName = otherWallet ? otherWallet.ownerName : 'Usuario';
+                    const platformPrefix = (tx.destinationPlatform && tx.destinationPlatform !== 'YAPE')
+                        ? `${tx.destinationPlatform} • ` : '';
+                    const dateStr = new Date(tx.createdAt).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+
+                    div.onclick = () => openReceipt(tx);
+                    div.innerHTML = `
+                        <div>
+                            <div class="tx-title">${platformPrefix}${otherName}</div>
+                            <div class="tx-meta">${dateStr} ${tx.description ? '• ' + tx.description : ''}</div>
+                        </div>
+                        <div class="tx-amount ${isSender ? 'out' : 'in'}">
+                            ${isSender ? '- ' : '+ '}S/ ${Number(tx.amount).toFixed(2)}
+                        </div>
+                    `;
+                }
                 list.appendChild(div);
             });
         }
 
-        function openTransferView(prefillPhone = '') {
+        function openTransferView(prefillPhone = '', prefillAmount = '') {
             hideAlert();
             const chips = document.getElementById('contactChips');
             chips.innerHTML = '';
@@ -468,11 +604,242 @@
                 chips.appendChild(c);
             });
             document.getElementById('txReceiverPhone').value = prefillPhone;
-            document.getElementById('txAmount').value = '';
+            document.getElementById('txAmount').value = prefillAmount;
             document.getElementById('txDesc').value = '';
             document.getElementById('maskedPreview').style.display = 'none';
             showView('viewTransfer');
             if (prefillPhone) lookupNumber();
+        }
+
+        const SERVICE_CATALOG = [
+            { company: 'Banco Ripley', category: 'Financieras', icon: '🏦', services: ['Préstamo Soles', 'SuperEfectivo', 'Tarjeta Soles'] },
+            { company: 'Luz del Sur', category: 'Luz', icon: '💡', services: ['Recibo de Luz'] },
+            { company: 'Sedapal', category: 'Agua', icon: '💧', services: ['Servicio de Agua'] },
+            { company: 'Movistar Fibra', category: 'Telefonía e Internet', icon: '📡', services: ['Internet Hogar'] },
+            { company: 'Claro', category: 'Telefonía e Internet', icon: '📱', services: ['Plan Postpago'] }
+        ];
+        const SERVICE_CATEGORIES = ['Todos', 'Financieras', 'Luz', 'Agua', 'Telefonía e Internet'];
+        let selectedCategory = 'Todos';
+        let selectedCompanyObj = null;
+        let selectedSubService = null;
+        let selectedQuotaBill = null;
+
+        function openBillsView() {
+            hideAlert();
+            selectedCategory = 'Todos';
+            document.getElementById('billCompanySearch').value = '';
+            renderServiceCategories();
+            renderServiceDirectory();
+            showView('viewBills');
+        }
+
+        function renderServiceCategories() {
+            const container = document.getElementById('serviceCategories');
+            container.innerHTML = '';
+            SERVICE_CATEGORIES.forEach(cat => {
+                const chip = document.createElement('div');
+                chip.className = 'chip';
+                if (cat === selectedCategory) {
+                    chip.style.borderColor = 'var(--accent)';
+                    chip.style.color = 'var(--accent)';
+                }
+                chip.textContent = cat;
+                chip.onclick = () => {
+                    selectedCategory = cat;
+                    renderServiceCategories();
+                    renderServiceDirectory();
+                };
+                container.appendChild(chip);
+            });
+        }
+
+        function renderServiceDirectory() {
+            const list = document.getElementById('serviceCompaniesList');
+            const q = (document.getElementById('billCompanySearch').value || '').trim().toLowerCase();
+            list.innerHTML = '';
+
+            const matches = SERVICE_CATALOG.filter(item => {
+                const matchCat = selectedCategory === 'Todos' || item.category === selectedCategory;
+                const matchQuery = item.company.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+                return matchCat && matchQuery;
+            });
+
+            if (matches.length === 0) {
+                list.innerHTML = '<p class="sub" style="text-align:center; padding:14px;">No encontramos esa empresa.</p>';
+                return;
+            }
+
+            matches.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'tx-item';
+                div.onclick = () => openServiceOptions(item);
+                div.innerHTML = `
+                    <div>
+                        <div class="tx-title">${item.icon} ${item.company}</div>
+                        <div class="tx-meta">${item.category} • ${item.services.length} servicio(s)</div>
+                    </div>
+                    <div style="color:var(--muted); font-weight:700;">›</div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function openServiceOptions(companyObj) {
+            hideAlert();
+            selectedCompanyObj = companyObj;
+            document.getElementById('svcCompanyTitle').textContent = `${companyObj.icon} ${companyObj.company}`;
+            const list = document.getElementById('serviceOptionsList');
+            list.innerHTML = '';
+            companyObj.services.forEach(svc => {
+                const div = document.createElement('div');
+                div.className = 'tx-item';
+                div.onclick = () => openBillCheckout(svc);
+                div.innerHTML = `
+                    <div class="tx-title">${svc}</div>
+                    <div style="color:var(--accent); font-weight:700;">›</div>
+                `;
+                list.appendChild(div);
+            });
+            showView('viewServiceOptions');
+        }
+
+        function openBillCheckout(subService) {
+            hideAlert();
+            selectedSubService = subService;
+            selectedQuotaBill = null;
+            document.getElementById('chkCompanyTitle').textContent = selectedCompanyObj.company;
+            document.getElementById('chkServiceSubtitle').textContent = subService;
+            document.getElementById('chkDniInput').value = '';
+            document.getElementById('quotasContainer').innerHTML = '';
+            document.getElementById('paymentSourceBox').style.display = 'none';
+            resetPayBillButton();
+            showView('viewBillCheckout');
+        }
+
+        function resetPayBillButton() {
+            const btn = document.getElementById('btnConfirmBillPay');
+            btn.disabled = true;
+            btn.style.opacity = '0.45';
+            btn.style.cursor = 'not-allowed';
+            btn.textContent = 'Selecciona una cuota para pagar';
+        }
+
+        async function lookupPendingQuotas() {
+            hideAlert();
+            selectedQuotaBill = null;
+            resetPayBillButton();
+            const code = document.getElementById('chkDniInput').value.trim();
+            if (!code) {
+                showAlert('Por favor ingresa tu DNI o código de suministro', true);
+                return;
+            }
+
+            const url = `/api/wallets/bills/lookup?company=${encodeURIComponent(selectedCompanyObj.company)}&service=${encodeURIComponent(selectedSubService)}&code=${encodeURIComponent(code)}`;
+            const res = await fetch(url);
+            const quotas = await res.json();
+            const container = document.getElementById('quotasContainer');
+            const sourceBox = document.getElementById('paymentSourceBox');
+
+            if (!res.ok) {
+                showAlert(quotas.message || 'Error consultando deuda', true);
+                return;
+            }
+
+            if (quotas.length === 0) {
+                sourceBox.style.display = 'none';
+                container.innerHTML = `<div class="alert alert-error" style="margin-bottom:0;">No tienes cuotas pendientes para pagar en ${selectedCompanyObj.company} (${selectedSubService}) con el código <b>${code}</b>.</div>`;
+                return;
+            }
+
+            sourceBox.style.display = 'block';
+            document.getElementById('chkAvailableBalance').textContent = `S/ ${Number(currentWallet.balance).toFixed(2)}`;
+            container.innerHTML = '<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Selecciona la cuota que deseas pagar:</div>';
+
+            quotas.forEach(q => {
+                const card = document.createElement('div');
+                card.className = 'tx-item';
+                card.style.marginBottom = '8px';
+                card.onclick = () => selectQuota(q, card);
+                card.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <input type="radio" name="selectedQuota" value="${q.id}" style="accent-color:var(--accent);">
+                        <div>
+                            <div class="tx-title">Cuota pendiente • S/ ${Number(q.amount).toFixed(2)}</div>
+                            <div class="tx-meta">Vence el ${q.dueDate}</div>
+                        </div>
+                    </div>
+                    <strong style="color:var(--accent);">S/ ${Number(q.amount).toFixed(2)}</strong>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function selectQuota(bill, cardElement) {
+            selectedQuotaBill = bill;
+            document.querySelectorAll('#quotasContainer .tx-item').forEach(el => el.style.borderColor = 'var(--border)');
+            cardElement.style.borderColor = 'var(--accent)';
+            cardElement.querySelector('input[type="radio"]').checked = true;
+
+            const btn = document.getElementById('btnConfirmBillPay');
+            btn.disabled = false;
+            btn.style.opacity = '1';
+            btn.style.cursor = 'pointer';
+            btn.textContent = `Pagar S/ ${Number(bill.amount).toFixed(2)}`;
+        }
+
+        async function confirmPaySelectedQuota() {
+            if (!selectedQuotaBill) return;
+            hideAlert();
+            const res = await fetch(`/api/wallets/${currentWallet.phoneNumber}/bills/${selectedQuotaBill.id}/pay`, { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok) {
+                showAlert(data.message || 'No se pudo completar el pago del servicio', true);
+                return;
+            }
+            await refreshDashboard();
+
+            document.getElementById('brcpAmount').textContent = `S/ ${Number(data.amount).toFixed(2)}`;
+            document.getElementById('brcpCompany').textContent = data.companyName;
+            document.getElementById('brcpService').textContent = data.serviceCategory;
+            document.getElementById('brcpCode').textContent = data.supplyNumber;
+            document.getElementById('brcpDate').textContent = new Date(data.paidAt).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
+            document.getElementById('brcpOp').textContent = String(Math.floor(10000000 + Math.random() * 90000000));
+            showView('viewBillReceipt');
+        }
+
+        async function openQrView() {
+            hideAlert();
+            document.getElementById('qrAmountInput').value = '';
+            document.getElementById('scanQrInput').value = '';
+            showView('viewQr');
+            await loadMyQr();
+        }
+
+        async function loadMyQr() {
+            hideAlert();
+            const amt = document.getElementById('qrAmountInput').value.trim();
+            const url = amt ? `/api/wallets/${currentWallet.phoneNumber}/qr?amount=${encodeURIComponent(amt)}` : `/api/wallets/${currentWallet.phoneNumber}/qr`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (!res.ok) {
+                showAlert(data.message || 'Error generando QR', true);
+                return;
+            }
+            document.getElementById('qrPayloadText').textContent = data.qrPayload;
+            document.getElementById('qrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(data.qrPayload)}`;
+        }
+
+        function payFromQr() {
+            hideAlert();
+            const raw = document.getElementById('scanQrInput').value.trim();
+            const parts = raw.split('|');
+            if (parts.length < 3 || parts[0] !== 'NOVAPAY') {
+                showAlert('Formato de QR inválido. Debe empezar con NOVAPAY|celular|nombre', true);
+                return;
+            }
+            const phone = parts[1];
+            const amount = parts[3] || '';
+            openTransferView(phone, amount);
         }
 
         async function lookupNumber() {

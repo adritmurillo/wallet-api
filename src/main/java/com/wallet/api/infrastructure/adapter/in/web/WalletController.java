@@ -1,6 +1,5 @@
 package com.wallet.api.infrastructure.adapter.in.web;
 
-
 import com.wallet.api.application.port.in.SendMoneyCommand;
 import com.wallet.api.application.port.in.WalletUseCase;
 import com.wallet.api.application.port.out.WalletRepositoryPort;
@@ -10,10 +9,13 @@ import com.wallet.api.domain.model.Wallet;
 import com.wallet.api.infrastructure.adapter.out.persistence.WalletOnboardingService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.wallet.api.domain.model.ServiceBill;
+import com.wallet.api.infrastructure.adapter.out.persistence.ServiceBillService;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/wallets")
@@ -21,15 +23,20 @@ public class WalletController {
     private final WalletUseCase walletUseCase;
     private final WalletRepositoryPort walletRepositoryPort;
     private final WalletOnboardingService onboardingService;
+    private final ServiceBillService serviceBillService;
+
 
     public WalletController(
             WalletUseCase walletUseCase,
             WalletRepositoryPort walletRepositoryPort,
-            WalletOnboardingService onboardingService
+            WalletOnboardingService onboardingService,
+            ServiceBillService serviceBillService
     ){
         this.walletUseCase = walletUseCase;
         this.walletRepositoryPort = walletRepositoryPort;
         this.onboardingService = onboardingService;
+        this.serviceBillService = serviceBillService;
+
     }
 
     @PostMapping("/otp")
@@ -100,6 +107,56 @@ public class WalletController {
     @GetMapping
     public ResponseEntity<List<Wallet>> listWallets() {
         return ResponseEntity.ok(walletUseCase.listAllWallets());
+    }
+
+    @GetMapping("/{phoneNumber}/bills")
+    public ResponseEntity<List<ServiceBill>> getBills(@PathVariable String phoneNumber) {
+        return ResponseEntity.ok(serviceBillService.getBillsByPhone(phoneNumber));
+    }
+
+    @GetMapping("/bills/lookup")
+    public ResponseEntity<List<ServiceBill>> lookupBills(
+            @RequestParam String company,
+            @RequestParam String service,
+            @RequestParam String code
+    ) {
+        return ResponseEntity.ok(serviceBillService.findPendingByCompanyAndCode(company, service, code));
+    }
+
+    @PostMapping("/{phoneNumber}/bills/{billId}/pay")
+    public ResponseEntity<ServiceBill> payBill(
+            @PathVariable String phoneNumber,
+            @PathVariable UUID billId
+    ) {
+        return ResponseEntity.ok(serviceBillService.payBill(phoneNumber, billId));
+    }
+
+    @GetMapping("/{phoneNumber}/qr")
+    public ResponseEntity<Map<String, String>> generateQr(
+            @PathVariable String phoneNumber,
+            @RequestParam(required = false) BigDecimal amount
+    ) {
+        Wallet wallet = walletRepositoryPort.findByPhoneNumber(phoneNumber.trim());
+        if (wallet == null) {
+            throw new IllegalArgumentException("No existe una billetera asociada al numero: " + phoneNumber);
+        }
+
+        String amountText = "";
+        if (amount != null) {
+            if (amount.compareTo(BigDecimal.ONE) < 0 || amount.scale() > 2) {
+                throw new IllegalArgumentException("El monto del QR debe ser minimo S/1.00 y maximo 2 decimales");
+            }
+            amountText = amount.toPlainString();
+        }
+
+        String qrPayload = "NOVAPAY|" + wallet.phoneNumber() + "|" + wallet.ownerName() + "|" + amountText;
+
+        return ResponseEntity.ok(Map.of(
+                "phoneNumber", wallet.phoneNumber(),
+                "ownerName", wallet.ownerName(),
+                "amount", amountText,
+                "qrPayload", qrPayload
+        ));
     }
 
     public record LoginRequest(String phoneNumber, String pinCode) {}

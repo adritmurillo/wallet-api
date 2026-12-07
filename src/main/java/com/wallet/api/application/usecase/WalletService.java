@@ -3,6 +3,7 @@ package com.wallet.api.application.usecase;
 import com.wallet.api.application.port.in.SendMoneyCommand;
 import com.wallet.api.application.port.in.WalletUseCase;
 import com.wallet.api.application.port.out.DailyLimitPort;
+import com.wallet.api.application.port.out.FraudCheckPort;
 import com.wallet.api.application.port.out.TransferRepositoryPort;
 import com.wallet.api.application.port.out.WalletRepositoryPort;
 import com.wallet.api.domain.model.Transfer;
@@ -15,15 +16,18 @@ public class WalletService implements WalletUseCase {
     private final WalletRepositoryPort walletRepositoryPort;
     private final TransferRepositoryPort transferRepositoryPort;
     private final DailyLimitPort dailyLimitPort;
+    private final FraudCheckPort fraudCheckPort;
 
     public WalletService(
             WalletRepositoryPort walletRepositoryPort,
             TransferRepositoryPort transferRepositoryPort,
-            DailyLimitPort dailyLimitPort
+            DailyLimitPort dailyLimitPort,
+            FraudCheckPort fraudCheckPort
     ){
         this.walletRepositoryPort = walletRepositoryPort;
         this.transferRepositoryPort = transferRepositoryPort;
         this.dailyLimitPort = dailyLimitPort;
+        this.fraudCheckPort = fraudCheckPort;
     }
 
     @Override
@@ -45,6 +49,13 @@ public class WalletService implements WalletUseCase {
 
         Wallet updatedSender = sender.debit(command.amount());
         Wallet updatedReceiver = receiver.credit(command.amount());
+
+        fraudCheckPort.validateTransferRisk(
+                sender.phoneNumber(),
+                receiver.phoneNumber(),
+                command.amount(),
+                command.destinationPlatform()
+        );
 
         dailyLimitPort.validateAndRecordDailyLimit(sender.phoneNumber(), command.amount());
 
